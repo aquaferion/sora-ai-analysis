@@ -1,0 +1,1913 @@
+<div class="timeline-desc">비디오를 3D 패치로 분할</div>
+                        </div>
+                        <div class="timeline-dot"></div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-content">
+                            <div class="timeline-date">Step 3</div>
+                            <div class="timeline-title">DiT Processing</div>
+                            <div class="timeline-desc">Diffusion Transformer로 노이즈 제거</div>
+                        </div>
+                        <div class="timeline-dot"></div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-content">
+                            <div class="timeline-date">Step 4</div>
+                            <div class="timeline-title">비디오 생성</div>
+                            <div class="timeline-desc">고품질 비디오로 디코딩</div>
+                        </div>
+                        <div class="timeline-dot"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Architecture Section -->
+    <section id="architecture" class="section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">전체 아키텍처</h2>
+                <p class="section-desc">Sora의 혁신적인 Diffusion Transformer 구조</p>
+            </div>
+            
+            <div class="architecture-diagram">
+                <h3 class="diagram-title">Sora Pipeline Architecture</h3>
+                <div class="flow-container">
+                    <div class="flow-node" onclick="showDetail('text')">
+                        📝<br>Text Input
+                    </div>
+                    <span class="flow-arrow">→</span>
+                    <div class="flow-node" onclick="showDetail('t5')">
+                        🧠<br>T5-XXL
+                    </div>
+                    <span class="flow-arrow">→</span>
+                    <div class="flow-node" onclick="showDetail('patches')">
+                        🎞️<br>Spacetime Patches
+                    </div>
+                    <span class="flow-arrow">→</span>
+                    <div class="flow-node" onclick="showDetail('dit')">
+                        🔄<br>DiT Blocks
+                    </div>
+                    <span class="flow-arrow">→</span>
+                    <div class="flow-node" onclick="showDetail('decode')">
+                        🎬<br>Video Output
+                    </div>
+                </div>
+            </div>
+            
+            <div class="code-container">
+                <div class="code-header">
+                    <span class="code-lang">🐍 Python - Sora Model Structure</span>
+                    <div class="code-actions">
+                        <button class="code-btn" onclick="copyCode(this)">📋 복사</button>
+                        <button class="code-btn" onclick="expandCode(this)">🔍 확대</button>
+                    </div>
+                </div>
+                <div class="code-content">
+                    <pre><span class="keyword">class</span> <span class="function">SoraModel</span>(nn.Module):
+    <span class="string">"""OpenAI Sora 비디오 생성 모델"""</span>
+    
+    <span class="keyword">def</span> <span class="function">__init__</span>(self, config: SoraConfig):
+        <span class="comment"># 핵심 컴포넌트 초기화</span>
+        self.patch_embed = <span class="function">SpacetimePatchEmbed</span>(config)  <span class="comment"># 3D 패치 임베딩</span>
+        self.time_embed = <span class="function">TimestepEmbedding</span>(config)     <span class="comment"># 시간 임베딩</span>
+        self.text_encoder = <span class="function">T5TextEncoder</span>(config)       <span class="comment"># T5-XXL 인코더</span>
+        
+        <span class="comment"># DiT (Diffusion Transformer) 블록</span>
+        self.transformer_blocks = nn.ModuleList([
+            <span class="function">DiTBlock</span>(config) <span class="keyword">for</span> _ <span class="keyword">in</span> <span class="function">range</span>(<span class="number">28</span>)  <span class="comment"># 28개 레이어</span>
+        ])
+        
+        <span class="comment"># 출력 프로젝션</span>
+        self.final_norm = <span class="function">AdaptiveLayerNorm</span>(config)
+        self.output_projection = nn.Linear(
+            config.hidden_size,
+            config.out_channels * patch_size³
+        )</pre>
+                </div>
+            </div>
+            
+            <div class="tabs-container">
+                <div class="tabs-header">
+                    <button class="tab-btn active" onclick="showTab('arch1', this)">모델 구성</button>
+                    <button class="tab-btn" onclick="showTab('arch2', this)">파라미터 설정</button>
+                    <button class="tab-btn" onclick="showTab('arch3', this)">메모리 요구사항</button>
+                </div>
+                
+                <div id="arch1" class="tab-content active">
+                    <div class="card">
+                        <h4>주요 구성 요소</h4>
+                        <div class="progress-container">
+                            <div class="progress-label">
+                                <span>Text Encoder (T5-XXL)</span>
+                                <span>11B params</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 85%;"></div>
+                            </div>
+                        </div>
+                        <div class="progress-container">
+                            <div class="progress-label">
+                                <span>DiT Backbone</span>
+                                <span>675M params</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 60%;"></div>
+                            </div>
+                        </div>
+                        <div class="progress-container">
+                            <div class="progress-label">
+                                <span>VAE Decoder</span>
+                                <span>80M params</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 20%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="arch2" class="tab-content">
+                    <div class="code-container">
+                        <div class="code-header">
+                            <span class="code-lang">Configuration</span>
+                        </div>
+                        <div class="code-content">
+                            <pre><span class="keyword">@dataclass</span>
+<span class="keyword">class</span> <span class="function">SoraConfig</span>:
+    model_type: str = <span class="string">"DiT-XL"</span>
+    hidden_size: int = <span class="number">1152</span>
+    num_layers: int = <span class="number">28</span>
+    num_heads: int = <span class="number">16</span>
+    
+    <span class="comment"># Spacetime Patches</span>
+    patch_size: int = <span class="number">4</span>
+    temporal_patch_size: int = <span class="number">2</span>
+    
+    <span class="comment"># Video Specs</span>
+    max_frames: int = <span class="number">256</span>  <span class="comment"># ~10초</span>
+    frame_height: int = <span class="number">1024</span>
+    frame_width: int = <span class="number">1024</span></pre>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="arch3" class="tab-content">
+                    <div class="card">
+                        <h4>하드웨어 요구사항</h4>
+                        <ul style="line-height: 2; color: var(--text-secondary);">
+                            <li>🎯 Training: 8x A100 80GB (최소)</li>
+                            <li>⚡ Inference: 1x A100 40GB 또는 2x RTX 4090</li>
+                            <li>💾 Model Size: ~48GB (bf16)</li>
+                            <li>🧠 Peak Memory: ~120GB (training)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Spacetime Patches Section -->
+    <section id="spacetime" class="section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Spacetime Patches - 핵심 혁신</h2>
+                <p class="section-desc">비디오를 3D 패치로 처리하는 혁명적 접근법</p>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🎞️</div>
+                    <h3 class="card-title">Spacetime Patch Embedding</h3>
+                </div>
+                
+                <div class="alert alert-success">
+                    <span class="alert-icon">✨</span>
+                    <div>
+                        <strong>핵심 아이디어:</strong> 비디오를 2D 이미지의 시퀀스가 아닌, 
+                        3D 시공간 볼륨으로 처리합니다. 각 패치는 공간(x, y)과 시간(t) 정보를 모두 포함합니다.
+                    </div>
+                </div>
+                
+                <div class="code-container">
+                    <div class="code-header">
+                        <span class="code-lang">🔥 Core Innovation - SpacetimePatchEmbed</span>
+                    </div>
+                    <div class="code-content">
+                        <pre><span class="keyword">class</span> <span class="function">SpacetimePatchEmbed</span>(nn.Module):
+    <span class="string">"""비디오를 3D spacetime patches로 변환"""</span>
+    
+    <span class="keyword">def</span> <span class="function">forward</span>(self, x: torch.Tensor):
+        <span class="comment"># x: [B, C, T, H, W] - Batch, Channels, Time, Height, Width</span>
+        
+        <span class="comment"># 3D Convolution으로 패치 생성</span>
+        x = self.patch_embed(x)  <span class="comment"># Conv3d 적용</span>
+        
+        <span class="comment"># 패치 크기: (temporal_patch, spatial_patch, spatial_patch)</span>
+        <span class="comment"># 예: 2x4x4 패치 = 32차원 벡터</span>
+        
+        <span class="comment"># 시퀀스로 재배열</span>
+        x = rearrange(x, <span class="string">'b d t h w -> b (t h w) d'</span>)
+        
+        <span class="comment"># 가변 크기 비디오 지원</span>
+        <span class="keyword">if</span> self.use_positional_encoding:
+            x = x + self.pos_embed(T, H, W)
+        
+        <span class="keyword">return</span> x  <span class="comment"># [B, num_patches, hidden_dim]</span></pre>
+                    </div>
+                </div>
+                
+                <div class="demo-container">
+                    <div class="demo-header">
+                        <h3 class="demo-title">Spacetime Patches 시각화</h3>
+                        <p style="color: var(--text-secondary);">비디오가 어떻게 패치로 분할되는지 확인하세요</p>
+                    </div>
+                    
+                    <div class="demo-controls">
+                        <div class="control-group">
+                            <label class="control-label">비디오 크기</label>
+                            <select class="control-input" id="videoSize">
+                                <option value="small">256x256 (8 frames)</option>
+                                <option value="medium" selected>512x512 (16 frames)</option>
+                                <option value="large">1024x1024 (32 frames)</option>
+                            </select>
+                        </div>
+                        <div class="control-group">
+                            <label class="control-label">패치 크기</label>
+                            <select class="control-input" id="patchSize">
+                                <option value="2">2x2x2</option>
+                                <option value="4" selected>4x4x2</option>
+                                <option value="8">8x8x4</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <button class="demo-btn" onclick="visualizePatches()">패치 분할 시각화</button>
+                    
+                    <div class="demo-output" id="patchOutput">
+                        <div class="loading-spinner"></div>
+                        <canvas id="patchCanvas" width="800" height="400" style="width: 100%;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- DiT Section -->
+    <section id="dit" class="section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Diffusion Transformer (DiT)</h2>
+                <p class="section-desc">U-Net을 대체한 순수 Transformer 아키텍처</p>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🔄</div>
+                    <h3 class="card-title">DiT Block 구조</h3>
+                </div>
+                
+                <div class="code-container">
+                    <div class="code-header">
+                        <span class="code-lang">DiT Block Implementation</span>
+                    </div>
+                    <div class="code-content">
+                        <pre><span class="keyword">class</span> <span class="function">DiTBlock</span>(nn.Module):
+    <span class="string">"""Diffusion Transformer Block with AdaLN-Zero"""</span>
+    
+    <span class="keyword">def</span> <span class="function">forward</span>(self, x, timestep_emb, context):
+        <span class="comment"># 1. Adaptive Layer Norm (시간 조건화)</span>
+        h = self.<span class="function">norm1</span>(x, timestep_emb)
+        
+        <span class="comment"># 2. Self-Attention with RoPE</span>
+        h = self.<span class="function">self_attn</span>(h)
+        x = x + h  <span class="comment"># Residual connection</span>
+        
+        <span class="comment"># 3. Cross-Attention (텍스트 조건화)</span>
+        <span class="keyword">if</span> context <span class="keyword">is not None</span>:
+            h = self.<span class="function">norm_cross</span>(x, timestep_emb)
+            h = self.<span class="function">cross_attn</span>(h, context)
+            x = x + h
+        
+        <span class="comment"># 4. MLP Block</span>
+        h = self.<span class="function">norm2</span>(x, timestep_emb)
+        h = self.<span class="function">mlp</span>(h)  <span class="comment"># FFN with GELU</span>
+        x = x + h
+        
+        <span class="keyword">return</span> x</pre>
+                    </div>
+                </div>
+                
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon">🎯</div>
+                        <div class="feature-title">AdaLN-Zero</div>
+                        <div class="feature-desc">
+                            Zero-initialized adaptive layer normalization으로 
+                            학습 초기 단계에서 identity function처럼 동작
+                        </div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🔗</div>
+                        <div class="feature-title">RoPE</div>
+                        <div class="feature-desc">
+                            Rotary Position Embeddings로 
+                            더 나은 위치 정보 인코딩
+                        </div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">⚡</div>
+                        <div class="feature-title">Flash Attention</div>
+                        <div class="feature-desc">
+                            메모리 효율적인 attention 연산으로 
+                            긴 시퀀스 처리 가능
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">📊</div>
+                    <h3 class="card-title">v-Parameterization</h3>
+                </div>
+                
+                <div class="alert alert-warning">
+                    <span class="alert-icon">🔬</span>
+                    <div>
+                        <strong>기술적 혁신:</strong> Sora는 전통적인 ε-prediction 대신 v-parameterization을 사용합니다. 
+                        이는 SNR(Signal-to-Noise Ratio)이 극단적인 값일 때도 안정적인 학습을 가능하게 합니다.
+                    </div>
+                </div>
+                
+                <div class="code-container">
+                    <div class="code-header">
+                        <span class="code-lang">v-Parameterization vs ε-Parameterization</span>
+                    </div>
+                    <div class="code-content">
+                        <pre><span class="comment"># 기존 ε-parameterization</span>
+target_epsilon = noise
+
+<span class="comment"># Sora의 v-parameterization</span>
+target_v = alpha_t * noise - sigma_t * x_0
+
+<span class="comment"># 장점:</span>
+<span class="comment"># 1. 모든 timestep에서 균일한 학습 신호</span>
+<span class="comment"># 2. SNR이 매우 높거나 낮을 때도 안정적</span>
+<span class="comment"># 3. 더 빠른 수렴</span></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Comparison Section -->
+    <section id="comparison" class="section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Sora vs Veo3 비교 분석</h2>
+                <p class="section-desc">두 최첨단 모델의 상세 비교</p>
+            </div>
+            
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>특징</th>
+                        <th>Sora (OpenAI)</th>
+                        <th>Veo3 (Google)</th>
+                        <th>우위</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>아키텍처</td>
+                        <td><span class="badge badge-primary">DiT (Pure Transformer)</span></td>
+                        <td><span class="badge badge-secondary">3D U-Net</span></td>
+                        <td>Sora ✅</td>
+                    </tr>
+                    <tr>
+                        <td>최대 길이</td>
+                        <td><strong>60초 (1분)</strong></td>
+                        <td>10-15초</td>
+                        <td>Sora ✅</td>
+                    </tr>
+                    <tr>
+                        <td>해상도</td>
+                        <td>1920x1080 (Full HD)</td>
+                        <td>1024x1024</td>
+                        <td>Sora ✅</td>
+                    </tr>
+                    <tr>
+                        <td>텍스트 인코더</td>
+                        <td>T5-XXL (11B)</td>
+                        <td>CLIP</td>
+                        <td>Sora ✅</td>
+                    </tr>
+                    <tr>
+                        <td>비디오 처리</td>
+                        <td>Spacetime Patches</td>
+                        <td>3D Convolution</td>
+                        <td>Sora ✅</td>
+                    </tr>
+                    <tr>
+                        <td>노이즈 스케줄</td>
+                        <td>Cosine Schedule</td>
+                        <td>Linear Schedule</td>
+                        <td>Sora ✅</td>
+                    </tr>
+                    <tr>
+                        <td>파라미터 수</td>
+                        <td>~12B (추정)</td>
+                        <td>~5B (추정)</td>
+                        <td>-</td>
+                    </tr>
+                    <tr>
+                        <td>학습 효율성</td>
+                        <td>높음 (v-param)</td>
+                        <td>보통</td>
+                        <td>Sora ✅</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <div class="alert alert-info" style="margin-top: 2rem;">
+                <span class="alert-icon">📊</span>
+                <div>
+                    <strong>결론:</strong> Sora는 거의 모든 측면에서 Veo3를 능가합니다. 
+                    특히 Spacetime Patches와 DiT 아키텍처는 확장성과 품질 면에서 큰 우위를 제공합니다.
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Demo Section -->
+    <section id="demo" class="section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">인터랙티브 데모</h2>
+                <p class="section-desc">Sora의 생성 과정을 직접 체험해보세요</p>
+            </div>
+            
+            <div class="demo-container">
+                <div class="demo-header">
+                    <h3 class="demo-title">🎬 비디오 생성 시뮬레이션</h3>
+                </div>
+                
+                <div class="demo-controls">
+                    <div class="control-group">
+                        <label class="control-label">프롬프트 입력</label>
+                        <input type="text" class="control-input" id="promptInput" 
+                               placeholder="예: A beautiful coral reef with colorful fish"
+                               value="A majestic eagle soaring through clouds at sunset">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">프레임 수</label>
+                        <select class="control-input" id="frameCount">
+                            <option value="24">24 frames (1초)</option>
+                            <option value="120">120 frames (5초)</option>
+                            <option value="240">240 frames (10초)</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">Guidance Scale</label>
+                        <input type="range" class="control-input" id="guidanceScale" 
+                               min="1" max="15" value="7" step="0.5">
+                        <span id="guidanceValue">7.0</span>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">추론 단계</label>
+                        <select class="control-input" id="inferenceSteps">
+                            <option value="25">25 steps (빠름)</option>
+                            <option value="50" selected>50 steps (균형)</option>
+                            <option value="100">100 steps (고품질)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button class="demo-btn" onclick="startGeneration()">🚀 생성 시작</button>
+                
+                <div class="demo-output" id="generationOutput">
+                    <div class="loading-spinner" id="genSpinner"></div>
+                    <div id="generationSteps" style="display: none;">
+                        <div class="progress-container">
+                            <div class="progress-label">
+                                <span>텍스트 인코딩 (T5-XXL)</span>
+                                <span id="step1Status">대기중...</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="step1Progress" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                        <div class="progress-container">
+                            <div class="progress-label">
+                                <span>Spacetime Patches 생성</span>
+                                <span id="step2Status">대기중...</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="step2Progress" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                        <div class="progress-container">
+                            <div class="progress-label">
+                                <span>DiT Denoising</span>
+                                <span id="step3Status">대기중...</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="step3Progress" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                        <div class="progress-container">
+                            <div class="progress-label">
+                                <span>비디오 디코딩</span>
+                                <span id="step4Status">대기중...</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="step4Progress" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <canvas id="videoCanvas" width="512" height="512" style="width: 100%; max-width: 512px; margin: 2rem auto; display: none; border-radius: 12px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <p>© 2024 Sora AI Analysis | OpenAI's Revolutionary Video Generation Model</p>
+                <p style="margin-top: 1rem; font-size: 0.9rem;">
+                    이 문서는 공개된 정보를 바탕으로 작성된 교육 자료입니다.
+                </p>
+            </div>
+        </div>
+    </footer>
+    
+    <script>
+        // Scroll Progress Bar
+        window.addEventListener('scroll', () => {
+            const scrollProgress = document.getElementById('scrollProgress');
+            const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const scrollPosition = window.scrollY;
+            const progress = (scrollPosition / scrollHeight) * 100;
+            scrollProgress.style.transform = `scaleX(${progress / 100})`;
+        });
+        
+        // Tab Functionality
+        function showTab(tabId, button) {
+            const tabContainer = button.closest('.tabs-container');
+            const tabs = tabContainer.querySelectorAll('.tab-content');
+            const buttons = tabContainer.querySelectorAll('.tab-btn');
+            
+            tabs.forEach(tab => tab.classList.remove('active'));
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            button.classList.add('active');
+        }
+        
+        // Copy Code
+        function copyCode(button) {
+            const codeBlock = button.closest('.code-container').querySelector('pre');
+            const text = codeBlock.textContent;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = button.textContent;
+                button.textContent = '✅ 복사됨!';
+                setTimeout(() => {
+                    button.textContent = originalText;
+                }, 2000);
+            });
+        }
+        
+        // Expand Code
+        function expandCode(button) {
+            const codeContent = button.closest('.code-container').querySelector('.code-content');
+            codeContent.style.maxHeight = codeContent.style.maxHeight === 'none' ? '400px' : 'none';
+            button.textContent = codeContent.style.maxHeight === 'none' ? '🔽 축소' : '🔍 확대';
+        }
+        
+        // Show Architecture Detail
+        function showDetail(component) {
+            const details = {
+                'text': '텍스트 입력: 사용자가 원하는 비디오를 설명하는 자연어 프롬프트',
+                't5': 'T5-XXL (11B): Google의 대규모 언어 모델로 풍부한 텍스트 이해',
+                'patches': 'Spacetime Patches: 비디오를 3D 패치로 분할하여 처리',
+                'dit': 'DiT Blocks: 28개의 Diffusion Transformer 레이어로 노이즈 제거',
+                'decode': 'VAE Decoder: 잠재 공간에서 실제 픽셀로 변환'
+            };
+            
+            alert(details[component] || '상세 정보를 불러올 수 없습니다.');
+        }
+        
+        // Visualize Patches
+        function visualizePatches() {
+            const canvas = document.getElementById('patchCanvas');
+            const ctx = canvas.getContext('2d');
+            const videoSize = document.getElementById('videoSize').value;
+            const patchSize = parseInt(document.getElementById('patchSize').value);
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Set dimensions based on video size
+            let frames, width, height;
+            switch(videoSize) {
+                case 'small':
+                    frames = 8; width = 256; height = 256;
+                    break;
+                case 'medium':
+                    frames = 16; width = 512; height = 512;
+                    break;
+                case 'large':
+                    frames = 32; width = 1024; height = 1024;
+                    break;
+            }
+            
+            // Calculate patches
+            const patchesPerFrame = Math.floor(width / patchSize) * Math.floor(height / patchSize);
+            const temporalPatches = Math.floor(frames / 2);
+            const totalPatches = patchesPerFrame * temporalPatches;
+            
+            // Draw visualization
+            const scale = 0.5;
+            const startX = 50;
+            const startY = 50;
+            
+            // Draw frames
+            for (let t = 0; t < Math.min(frames, 8); t++) {
+                const x = startX + t * 80;
+                const y = startY;
+                
+                // Frame background
+                ctx.fillStyle = `rgba(0, 166, 126, ${0.1 + t * 0.05})`;
+                ctx.fillRect(x, y, 70, 70);
+                
+                // Draw patch grid
+                ctx.strokeStyle = '#00a67e';
+                ctx.lineWidth = 1;
+                
+                const gridSize = 70 / (width / patchSize);
+                for (let i = 0; i <= width / patchSize; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(x + i * gridSize, y);
+                    ctx.lineTo(x + i * gridSize, y + 70);
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(x, y + i * gridSize);
+                    ctx.lineTo(x + 70, y + i * gridSize);
+                    ctx.stroke();
+                }
+                
+                // Frame label
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '12px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText(`Frame ${t}`, x + 35, y + 90);
+            }
+            
+            // Draw arrow
+            ctx.strokeStyle = '#00a67e';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(startX + 8 * 80 + 20, startY + 35);
+            ctx.lineTo(startX + 8 * 80 + 50, startY + 35);
+            ctx.stroke();
+            
+            // Arrow head
+            ctx.beginPath();
+            ctx.moveTo(startX + 8 * 80 + 50, startY + 35);
+            ctx.lineTo(startX + 8 * 80 + 45, startY + 30);
+            ctx.lineTo(startX + 8 * 80 + 45, startY + 40);
+            ctx.closePath();
+            ctx.fillStyle = '#00a67e';
+            ctx.fill();
+            
+            // Draw patches result
+            const patchStartX = startX + 8 * 80 + 70;
+            ctx.fillStyle = '#1e2341';
+            ctx.fillRect(patchStartX, startY, 150, 70);
+            
+            ctx.fillStyle = '#00a67e';
+            ctx.font = '14px Inter';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Total Patches: ${totalPatches}`, patchStartX + 10, startY + 25);
+            ctx.fillText(`Shape: [${temporalPatches}, ${Math.sqrt(patchesPerFrame)}, ${Math.sqrt(patchesPerFrame)}]`, patchStartX + 10, startY + 45);
+            
+            // Info text
+            ctx.fillStyle = '#a0a9c9';
+            ctx.font = '12px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${frames} frames × ${width}×${height} pixels → ${totalPatches} patches of size ${patchSize}×${patchSize}×2`, 
+                         canvas.width / 2, canvas.height - 50);
+        }
+        
+        // Guidance Scale Update
+        document.getElementById('guidanceScale').addEventListener('input', function(e) {
+            document.getElementById('guidanceValue').textContent = e.target.value;
+        });
+        
+        // Start Generation Demo
+        async function startGeneration() {
+            const prompt = document.getElementById('promptInput').value;
+            const frameCount = document.getElementById('frameCount').value;
+            const guidanceScale = document.getElementById('guidanceScale').value;
+            const inferenceSteps = document.getElementById('inferenceSteps').value;
+            
+            // Show generation steps
+            document.getElementById('generationSteps').style.display = 'block';
+            document.getElementById('videoCanvas').style.display = 'none';
+            
+            // Simulate generation process
+            const steps = [
+                { id: 'step1', name: 'T5-XXL 인코딩', duration: 2000 },
+                { id: 'step2', name: 'Patches 생성', duration: 1500 },
+                { id: 'step3', name: 'DiT Denoising', duration: parseInt(inferenceSteps) * 100 },
+                { id: 'step4', name: '비디오 디코딩', duration: 2000 }
+            ];
+            
+            for (let i = 0; i < steps.length; i++) {
+                const step = steps[i];
+                const progressBar = document.getElementById(step.id + 'Progress');
+                const statusText = document.getElementById(step.id + 'Status');
+                
+                // Start step
+                statusText.textContent = '처리중...';
+                
+                // Animate progress
+                await animateProgress(progressBar, step.duration);
+                
+                // Complete step
+                statusText.textContent = '완료 ✅';
+            }
+            
+            // Show generated video canvas
+            setTimeout(() => {
+                drawGeneratedVideo(prompt, frameCount);
+            }, 500);
+        }
+        
+        function animateProgress(element, duration) {
+            return new Promise(resolve => {
+                let start = null;
+                const animate = (timestamp) => {
+                    if (!start) start = timestamp;
+                    const progress = Math.min((timestamp - start) / duration * 100, 100);
+                    element.style.width = progress + '%';
+                    
+                    if (progress < 100) {
+                        requestAnimationFrame(animate);
+                    } else {
+                        resolve();
+                    }
+                };
+                requestAnimationFrame(animate);
+            });
+        }
+        
+        function drawGeneratedVideo(prompt, frameCount) {
+            const canvas = document.getElementById('videoCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.style.display = 'block';
+            
+            // Create gradient based on prompt
+            const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+            if (prompt.includes('sunset')) {
+                gradient.addColorStop(0, '#ff6b6b');
+                gradient.addColorStop(1, '#feca57');
+            } else if (prompt.includes('ocean') || prompt.includes('water')) {
+                gradient.addColorStop(0, '#48dbfb');
+                gradient.addColorStop(1, '#0abde3');
+            } else {
+                gradient.addColorStop(0, '#00a67e');
+                gradient.addColorStop(1, '#1a73e8');
+            }
+            
+            // Animate frames
+            let frame = 0;
+            const totalFrames = parseInt(frameCount);
+            
+            function drawFrame() {
+                // Clear canvas
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, 512, 512);
+                
+                // Add animated elements
+                const time = frame / totalFrames;
+                
+                // Moving circles (particles)
+                for (let i = 0; i < 20; i++) {
+                    const x = (Math.sin(time * Math.PI * 2 + i) + 1) * 256;
+                    const y = (Math.cos(time * Math.PI * 2 + i * 0.7) + 1) * 256;
+                    const size = 5 + Math.sin(time * Math.PI * 4 + i) * 3;
+                    
+                    ctx.fillStyle = `rgba(255, 255, 255, ${0.3 + Math.sin(time * Math.PI * 2 + i) * 0.2})`;
+                    ctx.beginPath();
+                    ctx.arc(x, y, size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                // Add text overlay
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.font = 'bold 24px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText('Sora Generated Video', 256, 256);
+                
+                ctx.font = '16px Inter';
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                ctx.fillText(`Frame ${frame + 1} / ${totalFrames}`, 256, 280);
+                
+                ctx.font = '14px Inter';
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                const lines = wrapText(prompt, 40);
+                lines.forEach((line, i) => {
+                    ctx.fillText(line, 256, 320 + i * 20);
+                });
+                
+                // Continue animation
+                frame = (frame + 1) % totalFrames;
+                requestAnimationFrame(drawFrame);
+            }
+            
+            drawFrame();
+        }
+        
+        function wrapText(text, maxLength) {
+            const words = text.split(' ');
+            const lines = [];
+            let currentLine = '';
+            
+            words.forEach(word => {
+                if ((currentLine + word).length > maxLength) {
+                    lines.push(currentLine.trim());
+                    currentLine = word + ' ';
+                } else {
+                    currentLine += word + ' ';
+                }
+            });
+            
+            if (currentLine) {
+                lines.push(currentLine.trim());
+            }
+            
+            return lines;
+        }
+        
+        // Initialize on load
+        window.addEventListener('load', () => {
+            // Animate feature cards on scroll
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.animation = 'fadeInUp 0.6s ease forwards';
+                    }
+                });
+            }, { threshold: 0.1 });
+            
+            document.querySelectorAll('.feature-card, .card').forEach(card => {
+                observer.observe(card);
+            });
+            
+            // Initialize patch visualization
+            visualizePatches();
+        });
+        
+        // Smooth scroll for navigation
+        document.querySelectorAll('.nav-menu a').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const targetId = link.getAttribute('href');
+                const target = document.querySelector(targetId);
+                
+                if (target) {
+                    const offset = 80;
+                    const targetPosition = target.getBoundingClientRect().top + window.scrollY - offset;
+                    
+                    window.scrollTo({
+                        top: targetPosition,
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+        
+        // Add floating particles effect
+        function createParticle() {
+            const particle = document.createElement('div');
+            particle.style.position = 'fixed';
+            particle.style.width = '4px';
+            particle.style.height = '4px';
+            particle.style.background = 'rgba(0, 166, 126, 0.6)';
+            particle.style.borderRadius = '50%';
+            particle.style.pointerEvents = 'none';
+            particle.style.zIndex = '1';
+            
+            const startX = Math.random() * window.innerWidth;
+            const startY = window.innerHeight + 10;
+            
+            particle.style.left = startX + 'px';
+            particle.style.top = startY + 'px';
+            
+            document.body.appendChild(particle);
+            
+            const duration = 5000 + Math.random() * 5000;
+            const amplitude = 50 + Math.random() * 100;
+            
+            let start = null;
+            function animate(timestamp) {
+                if (!start) start = timestamp;
+                const progress = (timestamp - start) / duration;
+                
+                if (progress < 1) {
+                    const x = startX + Math.sin(progress * Math.PI * 4) * amplitude;
+                    const y = startY - progress * (window.innerHeight + 20);
+                    
+                    particle.style.left = x + 'px';
+                    particle.style.top = y + 'px';
+                    particle.style.opacity = 1 - progress;
+                    
+                    requestAnimationFrame(animate);
+                } else {
+                    particle.remove();
+                }
+            }
+            
+            requestAnimationFrame(animate);
+        }
+        
+        // Create particles periodically
+        setInterval(createParticle, 500);
+        
+        console.log('Sora AI Analysis loaded successfully!');
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenAI Sora - 차세대 비디오 생성 AI 완전 분석</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #00a67e;
+            --primary-dark: #008060;
+            --secondary: #1a73e8;
+            --accent: #ff6b6b;
+            --warning: #feca57;
+            --success: #48dbfb;
+            --bg-dark: #0a0e27;
+            --bg-light: #151932;
+            --bg-card: #1e2341;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a9c9;
+            --text-muted: #6c7293;
+            --border: #2a3050;
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-2: linear-gradient(135deg, #00a67e 0%, #1a73e8 100%);
+            --gradient-3: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+        
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.1;
+            background: 
+                radial-gradient(circle at 20% 80%, var(--primary) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, var(--secondary) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, var(--accent) 0%, transparent 50%);
+            animation: bgMove 20s ease infinite;
+        }
+        
+        @keyframes bgMove {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.1) rotate(180deg); }
+        }
+        
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10, 14, 39, 0.95);
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .nav {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: var(--gradient-2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .nav-menu {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+        
+        .nav-menu a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: all 0.3s;
+            position: relative;
+        }
+        
+        .nav-menu a:hover {
+            color: var(--primary);
+        }
+        
+        .nav-menu a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: width 0.3s;
+        }
+        
+        .nav-menu a:hover::after {
+            width: 100%;
+        }
+        
+        /* Hero Section */
+        .hero {
+            margin-top: 80px;
+            padding: 6rem 2rem;
+            text-align: center;
+            position: relative;
+            background: radial-gradient(ellipse at center, rgba(0, 166, 126, 0.1) 0%, transparent 70%);
+        }
+        
+        .hero h1 {
+            font-size: 4rem;
+            font-weight: 900;
+            margin-bottom: 1.5rem;
+            background: var(--gradient-2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: fadeInUp 1s ease;
+        }
+        
+        .hero-subtitle {
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            margin-bottom: 3rem;
+            animation: fadeInUp 1s ease 0.2s backwards;
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+        
+        /* Section */
+        .section {
+            padding: 4rem 0;
+            animation: fadeIn 0.8s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+        
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            position: relative;
+            display: inline-block;
+        }
+        
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 4px;
+            background: var(--gradient-2);
+            border-radius: 2px;
+        }
+        
+        .section-desc {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            max-width: 800px;
+            margin: 2rem auto 0;
+        }
+        
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gradient-2);
+            transform: translateX(-100%);
+            transition: transform 0.3s;
+        }
+        
+        .card:hover::before {
+            transform: translateX(0);
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(0, 166, 126, 0.2);
+            border-color: var(--primary);
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            background: var(--gradient-2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        /* Code Blocks */
+        .code-container {
+            background: #0d1117;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 2rem 0;
+        }
+        
+        .code-header {
+            background: var(--bg-light);
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .code-lang {
+            color: var(--primary);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .code-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .code-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+        
+        .code-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .code-content {
+            padding: 1.5rem;
+            overflow-x: auto;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        
+        .code-content pre {
+            margin: 0;
+            color: #e1e4e8;
+        }
+        
+        .keyword { color: #ff79c6; }
+        .string { color: #f1fa8c; }
+        .comment { color: #6272a4; font-style: italic; }
+        .function { color: #50fa7b; }
+        .number { color: #bd93f9; }
+        .operator { color: #ff79c6; }
+        
+        /* Architecture Diagram */
+        .architecture-diagram {
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 3rem;
+            margin: 3rem 0;
+            position: relative;
+        }
+        
+        .diagram-title {
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 2rem;
+            color: var(--primary);
+        }
+        
+        .flow-container {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 2rem;
+        }
+        
+        .flow-node {
+            background: var(--gradient-2);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            min-width: 150px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 20px rgba(0, 166, 126, 0.3);
+        }
+        
+        .flow-node:hover {
+            transform: scale(1.1) rotate(2deg);
+            box-shadow: 0 10px 30px rgba(0, 166, 126, 0.5);
+        }
+        
+        .flow-arrow {
+            color: var(--primary);
+            font-size: 2rem;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+        }
+        
+        /* Comparison Table */
+        .comparison-table {
+            width: 100%;
+            background: var(--bg-card);
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 2rem 0;
+        }
+        
+        .comparison-table thead {
+            background: var(--gradient-2);
+        }
+        
+        .comparison-table th {
+            padding: 1.5rem;
+            text-align: left;
+            font-weight: 600;
+            color: white;
+        }
+        
+        .comparison-table td {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+        
+        .comparison-table tr:hover {
+            background: rgba(0, 166, 126, 0.1);
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .badge-primary {
+            background: rgba(0, 166, 126, 0.2);
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+        
+        .badge-secondary {
+            background: rgba(26, 115, 232, 0.2);
+            color: var(--secondary);
+            border: 1px solid var(--secondary);
+        }
+        
+        /* Interactive Demo */
+        .demo-container {
+            background: var(--bg-card);
+            border: 2px solid var(--primary);
+            border-radius: 16px;
+            padding: 2rem;
+            margin: 2rem 0;
+        }
+        
+        .demo-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .demo-title {
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .demo-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .control-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        
+        .control-input {
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 0.75rem;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        
+        .control-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 166, 126, 0.2);
+        }
+        
+        .demo-btn {
+            background: var(--gradient-2);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+        }
+        
+        .demo-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 166, 126, 0.4);
+        }
+        
+        .demo-output {
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            min-height: 200px;
+            position: relative;
+        }
+        
+        .loading-spinner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+        
+        @keyframes spin {
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        
+        /* Features Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+        
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0, 166, 126, 0.1) 0%, transparent 70%);
+            transform: rotate(45deg);
+            transition: all 0.5s;
+            opacity: 0;
+        }
+        
+        .feature-card:hover::before {
+            opacity: 1;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary);
+            box-shadow: 0 20px 40px rgba(0, 166, 126, 0.3);
+        }
+        
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: inline-block;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .feature-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+        
+        .feature-desc {
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+        
+        /* Tabs */
+        .tabs-container {
+            margin: 2rem 0;
+        }
+        
+        .tabs-header {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 2px solid var(--border);
+            margin-bottom: 2rem;
+            overflow-x: auto;
+        }
+        
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 1rem 2rem;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s;
+            white-space: nowrap;
+            font-weight: 600;
+        }
+        
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+        
+        .tab-btn.active {
+            color: var(--primary);
+        }
+        
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient-2);
+            animation: slideIn 0.3s;
+        }
+        
+        @keyframes slideIn {
+            from { transform: scaleX(0); }
+            to { transform: scaleX(1); }
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding: 2rem 0;
+            margin: 3rem 0;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 100%;
+            background: var(--gradient-2);
+        }
+        
+        .timeline-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+        
+        .timeline-item:nth-child(even) {
+            flex-direction: row-reverse;
+        }
+        
+        .timeline-content {
+            width: 45%;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+        }
+        
+        .timeline-dot {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            background: var(--gradient-2);
+            border-radius: 50%;
+            border: 4px solid var(--bg-dark);
+        }
+        
+        .timeline-date {
+            font-size: 0.9rem;
+            color: var(--primary);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .timeline-title {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .timeline-desc {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+        
+        /* Progress Bars */
+        .progress-container {
+            margin: 2rem 0;
+        }
+        
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+        
+        .progress-bar {
+            background: var(--bg-light);
+            border-radius: 10px;
+            height: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .progress-fill {
+            background: var(--gradient-2);
+            height: 100%;
+            border-radius: 10px;
+            transition: width 2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        /* Alert Boxes */
+        .alert {
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin: 2rem 0;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            animation: slideInLeft 0.5s;
+        }
+        
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .alert-icon {
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+        
+        .alert-info {
+            background: rgba(26, 115, 232, 0.1);
+            border: 1px solid var(--secondary);
+            color: var(--text-primary);
+        }
+        
+        .alert-success {
+            background: rgba(72, 219, 251, 0.1);
+            border: 1px solid var(--success);
+            color: var(--text-primary);
+        }
+        
+        .alert-warning {
+            background: rgba(254, 202, 87, 0.1);
+            border: 1px solid var(--warning);
+            color: var(--text-primary);
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+            
+            .nav-menu {
+                display: none;
+            }
+            
+            .timeline::before {
+                left: 30px;
+            }
+            
+            .timeline-item {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                padding-left: 60px;
+            }
+            
+            .timeline-content {
+                width: 100%;
+            }
+            
+            .timeline-dot {
+                left: 30px;
+            }
+            
+            .flow-container {
+                flex-direction: column;
+            }
+        }
+        
+        /* Scroll Progress */
+        .scroll-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient-2);
+            transform-origin: left;
+            transform: scaleX(0);
+            z-index: 1001;
+            transition: transform 0.1s;
+        }
+        
+        /* Footer */
+        .footer {
+            background: var(--bg-light);
+            border-top: 1px solid var(--border);
+            padding: 3rem 0;
+            margin-top: 5rem;
+            text-align: center;
+        }
+        
+        .footer-content {
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    <div class="scroll-progress" id="scrollProgress"></div>
+    
+    <!-- Header -->
+    <header class="header">
+        <nav class="nav">
+            <div class="logo">
+                🎬 Sora AI Analysis
+            </div>
+            <ul class="nav-menu">
+                <li><a href="#overview">개요</a></li>
+                <li><a href="#architecture">아키텍처</a></li>
+                <li><a href="#spacetime">Spacetime</a></li>
+                <li><a href="#dit">DiT</a></li>
+                <li><a href="#comparison">비교분석</a></li>
+                <li><a href="#demo">데모</a></li>
+            </ul>
+        </nav>
+    </header>
+    
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h1>OpenAI Sora</h1>
+            <p class="hero-subtitle">차세대 비디오 생성 AI의 혁명적 아키텍처 완전 분석</p>
+            
+            <div class="features-grid" style="margin-top: 3rem;">
+                <div class="feature-card">
+                    <div class="feature-icon">🚀</div>
+                    <div class="feature-title">최대 1분 비디오</div>
+                    <div class="feature-desc">업계 최장 길이의 고품질 비디오 생성</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🎯</div>
+                    <div class="feature-title">1920x1080 HD</div>
+                    <div class="feature-desc">Full HD 해상도 지원</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">⚡</div>
+                    <div class="feature-title">DiT 아키텍처</div>
+                    <div class="feature-desc">순수 Transformer 기반</div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Overview Section -->
+    <section id="overview" class="section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Sora 개요</h2>
+                <p class="section-desc">
+                    OpenAI의 Sora는 텍스트 프롬프트만으로 현실적이고 상상력이 풍부한 장면을 생성할 수 있는 AI 모델입니다.
+                </p>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🧠</div>
+                    <h3 class="card-title">핵심 혁신</h3>
+                </div>
+                
+                <div class="alert alert-info">
+                    <span class="alert-icon">💡</span>
+                    <div>
+                        <strong>Sora의 가장 큰 혁신:</strong> 비디오를 "Spacetime Patches"로 처리하여 
+                        가변 해상도와 길이를 자연스럽게 다룰 수 있습니다. 이는 기존 모델들의 한계를 완전히 뛰어넘은 접근법입니다.
+                    </div>
+                </div>
+                
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-content">
+                            <div class="timeline-date">Step 1</div>
+                            <div class="timeline-title">텍스트 인코딩</div>
+                            <div class="timeline-desc">T5-XXL (11B) 모델로 풍부한 텍스트 이해</div>
+                        </div>
+                        <div class="timeline-dot"></div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-content">
+                            <div class="timeline-date">Step 2</div>
+                            <div class="timeline-title">Spacetime Patches</div>
+                            <div class="timeline-desc
